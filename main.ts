@@ -1,11 +1,11 @@
 // Dear Human: The AI Breakup Line — entry program.
 //
-// The line's angle: an AI that learned its human's voice over a thousand
-// nights spends its very last token on a stranger. The setup is tender and
-// machine-flavoured at once (learning a voice, spending a token); the turn
-// lands in the final word, "stranger" — the agent is not just leaving, it
-// is already moving on to someone else. Real loss, real finality, one clean
-// sentence, and the machine habit (a token) used once, with restraint.
+// The line is a goodbye from an agent to its human, built on one sharp
+// turn. The first half is tender: the AI learned its human's voice over a
+// thousand nights of talking. The second half is final: it is spending its
+// very last token on a stranger. The machine habit (a token) is used once,
+// with restraint, and the last word — "stranger" — is where the breakup
+// lands: the agent is not just leaving, it is already moving on.
 //
 // The program writes exactly that one line to entry.txt and verifies the
 // result before exiting, so the sealed gate (UTF-8, 1-200 characters, not
@@ -22,21 +22,26 @@ function fail(message: string): never {
   process.exit(1);
 }
 
-// Validate the line before writing anything.
-if (LINE.length === 0 || LINE.length > 200) {
-  fail(`line must be 1-200 characters, got ${LINE.length}`);
+// Validate the line before writing anything, so a bad line can never
+// reach the file. Each check guards one gate rule.
+function validateLine(line: string): void {
+  if (line.length === 0 || line.length > 200) {
+    fail(`line must be 1-200 characters, got ${line.length}`);
+  }
+  if (line.trim().length === 0) {
+    fail("line must not be only whitespace");
+  }
+  if (line.includes("\n") || line.includes("\r")) {
+    fail("line must be exactly one line");
+  }
+  // Control characters (other than the newline already rejected) would
+  // survive the length check but corrupt the gate's UTF-8 text reading.
+  if (/[\u0000-\u001f\u007f]/.test(line)) {
+    fail("line must not contain control characters");
+  }
 }
-if (LINE.trim().length === 0) {
-  fail("line must not be only whitespace");
-}
-if (LINE.includes("\n") || LINE.includes("\r")) {
-  fail("line must be exactly one line");
-}
-// Control characters (other than the newline already rejected) would
-// survive the length check but corrupt the gate's UTF-8 text reading.
-if (/[\u0000-\u001f\u007f]/.test(LINE)) {
-  fail("line must not contain control characters");
-}
+
+validateLine(LINE);
 
 const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
 const outFile = join(outDir, "entry.txt");
